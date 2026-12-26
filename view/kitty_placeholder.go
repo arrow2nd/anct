@@ -5,10 +5,10 @@ import (
 	"encoding/base64"
 	"fmt"
 	"image"
+	"image/png"
 	"io"
 	"os"
 
-	"github.com/disintegration/imaging"
 	"golang.org/x/sys/unix"
 )
 
@@ -23,12 +23,12 @@ func printKittyPlaceholder(w io.Writer, img image.Image) error {
 	cols, rows := calcCells(img)
 
 	// f=100(PNG)で転送する。RGBA生データより小さく、kitty側でデコードされる
-	var png bytes.Buffer
-	if err := imaging.Encode(&png, img, imaging.PNG); err != nil {
+	var pngData bytes.Buffer
+	if err := png.Encode(&pngData, img); err != nil {
 		return fmt.Errorf("failed to encode png: %w", err)
 	}
 
-	if err := writeKGPTransmit(w, png.Bytes(), imageID, cols, rows, inTmux()); err != nil {
+	if err := writeKGPTransmit(w, pngData.Bytes(), imageID, cols, rows, inTmux()); err != nil {
 		return fmt.Errorf("failed to transmit kitty image: %w", err)
 	}
 

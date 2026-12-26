@@ -5,11 +5,12 @@ import (
 	"fmt"
 	"image"
 	"io"
+	"math"
 	"net/http"
 	"os"
 
-	"github.com/disintegration/imaging"
 	"github.com/mattn/go-sixel"
+	"golang.org/x/image/draw"
 )
 
 // inTmux : tmuxセッション内で動作しているかをチェック
@@ -81,5 +82,20 @@ func fetchImage(URL string, width int) (image.Image, error) {
 		return nil, err
 	}
 
-	return imaging.Resize(img, width, 0, imaging.Lanczos), nil
+	return resizeImage(img, width), nil
+}
+
+// resizeImage : アスペクト比を維持して幅を指定して画像を縮小する
+func resizeImage(img image.Image, width int) image.Image {
+	srcW := img.Bounds().Dx()
+	srcH := img.Bounds().Dy()
+	if width <= 0 || srcW <= 0 || srcH <= 0 {
+		return image.NewRGBA(image.Rect(0, 0, 0, 0))
+	}
+
+	height := int(math.Max(1.0, math.Floor(float64(width)*float64(srcH)/float64(srcW)+0.5)))
+	dst := image.NewRGBA(image.Rect(0, 0, width, height))
+	draw.CatmullRom.Scale(dst, dst.Bounds(), img, img.Bounds(), draw.Src, nil)
+
+	return dst
 }
